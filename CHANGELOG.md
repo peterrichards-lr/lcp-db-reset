@@ -7,9 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.1.0] - 2026-12-23
+
 ### Added
 
 - `--container-credentials`: reset with the database credentials Liferay Cloud already gives the service's container (`LCP_SECRET_DATABASE_USER`, `LCP_SECRET_DATABASE_PASSWORD`, `LCP_SECRET_DATABASE_NAME`), so no password is prompted for, passed on the command line or echoed into the terminal. The variables are expanded inside the container. With `--force` this makes the reset fully unattended, for use from scripts.
+
+### Changed
+
+- Build the macOS x86_64 release binary natively on an Intel runner, and cancel superseded CI runs.
+- Update Rust dependencies:
+  - `reqwest` 0.11.27 → 0.13.5
+  - `scraper` 0.18.1 → 0.29.0
+  - `dialoguer` 0.11.0 → 0.12.0
+  - `clap` 4.5.59 → 4.5.60
+  - `tempfile` 3.25.0 → 3.27.0
+- Update GitHub Actions:
+  - `dtolnay/rust-toolchain` (pinned commit updated)
 
 ### Fixed
 
