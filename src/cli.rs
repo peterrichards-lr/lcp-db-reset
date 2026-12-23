@@ -29,8 +29,15 @@ pub enum AppCommands {
         instance: Option<String>,
 
         /// Database password (optional, prompted if missing)
-        #[arg(short = 'P', long)]
+        #[arg(short = 'P', long, conflicts_with = "container_credentials")]
         password: Option<String>,
+
+        /// Use the database credentials Liferay Cloud already gives the
+        /// container (LCP_SECRET_DATABASE_USER, LCP_SECRET_DATABASE_PASSWORD,
+        /// LCP_SECRET_DATABASE_NAME),
+        /// so no password is asked for, passed or echoed
+        #[arg(long)]
+        container_credentials: bool,
 
         /// Skip confirmation prompt
         #[arg(long)]

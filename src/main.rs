@@ -18,11 +18,20 @@ fn main() -> Result<()> {
             project,
             environment,
             password,
+            container_credentials,
             force,
             service,
             instance,
         } => {
-            reset_db(project, environment, password, force, service, instance)?;
+            reset_db(
+                project,
+                environment,
+                password,
+                container_credentials,
+                force,
+                service,
+                instance,
+            )?;
         }
     }
 
@@ -48,6 +57,7 @@ fn reset_db(
     project: String,
     environment: Option<String>,
     password: Option<String>,
+    container_credentials: bool,
     force: bool,
     service: String,
     instance: Option<String>,
@@ -88,8 +98,10 @@ fn reset_db(
         id
     };
 
-    // 2. Get Password if not provided
-    let db_password = if let Some(p) = password {
+    // 2. Get Password if not provided (not needed with --container-credentials)
+    let db_password = if container_credentials {
+        String::new()
+    } else if let Some(p) = password {
         p
     } else {
         Password::new()
@@ -121,10 +133,21 @@ fn reset_db(
     let escaped_password = db_password.replace("'", "'\\''");
     let sql_commands = "DROP SCHEMA public CASCADE; CREATE SCHEMA public;";
 
-    let psql_cmd = format!(
-        "export PGPASSWORD='{}' && psql -U dxpcloud -d lportal -c \"{}\"",
-        escaped_password, sql_commands
-    );
+    // With --container-credentials the variables are expanded by the
+    // container's shell, so the password never leaves the container. PGUSER
+    // in the container is the read-only user, so the user comes from
+    // LCP_SECRET_DATABASE_USER, which LCP_SECRET_DATABASE_PASSWORD belongs to
+    let psql_cmd = if container_credentials {
+        format!(
+            "export PGPASSWORD=\"$LCP_SECRET_DATABASE_PASSWORD\" && psql -U \"${{LCP_SECRET_DATABASE_USER:-dxpcloud}}\" -d \"${{LCP_SECRET_DATABASE_NAME:-lportal}}\" -c \"{}\"",
+            sql_commands
+        )
+    } else {
+        format!(
+            "export PGPASSWORD='{}' && psql -U dxpcloud -d lportal -c \"{}\"",
+            escaped_password, sql_commands
+        )
+    };
 
     println!("Resetting database schema...");
 
@@ -148,10 +171,13 @@ fn reset_db(
 set timeout -1
 spawn lcp shell -p {} -s {} -i {}
 expect "$ "
-send -- "{}\r"
+send -- "{}; echo LCP_EXIT_CODE:\$?\r"
+expect -re "LCP_EXIT_CODE:(\[0-9\]+)"
+set exit_code $expect_out(1,string)
 expect "$ "
 send "exit\r"
 expect eof
+exit $exit_code
 "#,
             full_project_id, service, instance_id, escaped_for_expect
         );
@@ -187,8 +213,11 @@ expect eof
             }
         } else {
             return Err(anyhow::anyhow!(
-                "Automated shell (expect) exited with error status: {}",
+                "The reset command failed in the container (exit status {}); \
+                 the database was not changed and the service was not restarted",
                 status
+                    .code()
+                    .map_or("unknown".to_string(), |c| c.to_string())
             ));
         }
     } else {

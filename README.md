@@ -88,6 +88,12 @@ lcp-db-reset reset -p myproject
 
 Without `--environment`, a project ID that contains a hyphen is treated as a full `project-environment` ID, so the environment prompt only appears for project IDs without a hyphen.
 
+Unattended, for scripts (no prompts, no password):
+
+```bash
+lcp-db-reset reset -p my-project -e prd --container-credentials --force
+```
+
 ### `reset` Options
 
 - `-p, --project <PROJECT>`: The project ID (e.g. `lfrprj`) or full ID (e.g. `lfrprj-dev`). Required.
@@ -95,6 +101,7 @@ Without `--environment`, a project ID that contains a hyphen is treated as a ful
 - `-s, --service <SERVICE>`: The service name [default: `liferay`].
 - `-i, --instance <INSTANCE>`: A specific instance ID (optional, found automatically if missing).
 - `-P, --password <PASSWORD>`: The database password (optional, prompted securely if missing).
+- `--container-credentials`: Use the database credentials Liferay Cloud already gives the service's container (`LCP_SECRET_DATABASE_USER`, `LCP_SECRET_DATABASE_PASSWORD`, `LCP_SECRET_DATABASE_NAME`) instead of a password. Nothing is prompted for, passed on the command line or echoed: the variables are expanded inside the container. Cannot be combined with `--password`.
 - `--force`: Skip the confirmation prompt.
 
 ### What It Does

@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- `--container-credentials`: reset with the database credentials Liferay Cloud already gives the service's container (`LCP_SECRET_DATABASE_USER`, `LCP_SECRET_DATABASE_PASSWORD`, `LCP_SECRET_DATABASE_NAME`), so no password is prompted for, passed on the command line or echoed into the terminal. The variables are expanded inside the container. With `--force` this makes the reset fully unattended, for use from scripts.
+
+### Fixed
+
+- A failed reset was reported as successful and the service was restarted anyway: the automated shell now checks the exit code of the reset command, and stops with an error without restarting when it fails.
 
 ## [1.0.2] - 2026-11-11
 
